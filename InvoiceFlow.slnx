@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="InvoiceFlow.Api/InvoiceFlow.Api.csproj" />
+  <Project Path="InvoiceFlow.Core/InvoiceFlow.Core.csproj" />
+  <Project Path="InvoiceFlow.Infrastructure/InvoiceFlow.Infrastructure.csproj" />
+</Solution>
