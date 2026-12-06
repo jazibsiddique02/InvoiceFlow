@@ -22,6 +22,19 @@ public class Invoice
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ProcessedAt { get; set; }
-
+    public Guid CreatedByUserId { get; set; }
     public List<InvoiceLine> Lines { get; set; } = new();
+
+
+
+
+    public void CalculateTotals()
+    {
+        foreach (var line in Lines)
+            line.CalculateAmounts();
+
+        SubTotal = Lines.Sum(l => l.LineSubTotal);
+        VatAmount = Lines.Sum(l => l.LineVatAmount);
+        TotalAmount = SubTotal + VatAmount;
+    }
 }

@@ -35,6 +35,13 @@ namespace InvoiceFlow.Infrastructure.Data.Configurations
                    .WithOne(l => l.Invoice)
                    .HasForeignKey(l => l.InvoiceId)
                    .OnDelete(DeleteBehavior.Cascade);
+            // Each invoice belongs to one user
+            builder.HasOne<User>()
+                   .WithMany()
+                   .HasForeignKey(i => i.CreatedByUserId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(i => i.CreatedByUserId);   // fast "show my invoices" queries
         }
     }
 }
