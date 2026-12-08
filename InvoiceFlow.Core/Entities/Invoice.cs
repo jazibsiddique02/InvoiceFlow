@@ -23,6 +23,7 @@ public class Invoice
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ProcessedAt { get; set; }
     public Guid CreatedByUserId { get; set; }
+    public List<InvoiceAttachment> Attachments { get; set; } = new();
     public List<InvoiceLine> Lines { get; set; } = new();
 
 

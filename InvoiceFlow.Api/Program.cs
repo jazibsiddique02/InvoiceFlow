@@ -1,7 +1,10 @@
+using Azure.Core;
+using Azure.Identity;
 using InvoiceFlow.Api.Options;
 using InvoiceFlow.Api.Services;
 using InvoiceFlow.Core.Entities;
 using InvoiceFlow.Infrastructure;
+using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -14,8 +17,20 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("DefaultConnection"));
-builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+// Which ID card? My login on the PC, the app's Managed Identity in Azure
+TokenCredential credential = builder.Environment.IsDevelopment()
+    ? new VisualStudioCredential(new VisualStudioCredentialOptions
+    {
+        TenantId = builder.Configuration["Azure:TenantId"]
+    })
+    : new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
+
+builder.Services.AddInfrastructure(
+    builder.Configuration.GetConnectionString("DefaultConnection")!,
+    new StorageSettings(
+        new Uri(builder.Configuration["Storage:BlobEndpoint"]!),
+        builder.Configuration["Storage:ContainerName"]!),
+    credential); builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 // ---------- JWT ----------
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
@@ -47,6 +62,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAttachmentService, AttachmentService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

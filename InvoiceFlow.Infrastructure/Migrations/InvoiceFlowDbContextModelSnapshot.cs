@@ -101,6 +101,43 @@ namespace InvoiceFlow.Infrastructure.Migrations
                     b.ToTable("Invoices");
                 });
 
+            modelBuilder.Entity("InvoiceFlow.Core.Entities.InvoiceAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BlobName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("InvoiceAttachments");
+                });
+
             modelBuilder.Entity("InvoiceFlow.Core.Entities.InvoiceLine", b =>
                 {
                     b.Property<int>("Id")
@@ -188,6 +225,17 @@ namespace InvoiceFlow.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("InvoiceFlow.Core.Entities.InvoiceAttachment", b =>
+                {
+                    b.HasOne("InvoiceFlow.Core.Entities.Invoice", "Invoice")
+                        .WithMany("Attachments")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Invoice");
+                });
+
             modelBuilder.Entity("InvoiceFlow.Core.Entities.InvoiceLine", b =>
                 {
                     b.HasOne("InvoiceFlow.Core.Entities.Invoice", "Invoice")
@@ -201,6 +249,8 @@ namespace InvoiceFlow.Infrastructure.Migrations
 
             modelBuilder.Entity("InvoiceFlow.Core.Entities.Invoice", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618

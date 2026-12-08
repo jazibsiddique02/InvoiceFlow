@@ -11,7 +11,7 @@ public class InvoiceFlowDbContext : DbContext
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
     public DbSet<User> Users => Set<User>();
-
+    public DbSet<InvoiceAttachment> InvoiceAttachments => Set<InvoiceAttachment>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Find and apply all the table settings in this project
