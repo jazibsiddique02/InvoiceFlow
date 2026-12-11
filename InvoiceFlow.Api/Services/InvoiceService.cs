@@ -1,13 +1,14 @@
 ﻿using InvoiceFlow.Api.Contracts;
 using InvoiceFlow.Api.Mappings;
 using InvoiceFlow.Core.Entities;
+using InvoiceFlow.Core.Interfaces;
 using InvoiceFlow.Infrastructure.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace InvoiceFlow.Api.Services;
 
-public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> logger) : IInvoiceService
+public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> logger,IInvoiceProcessingQueue queue) : IInvoiceService
 {
     public async Task<InvoiceResponse> CreateAsync(CreateInvoiceRequest request, Guid userId)
     {
@@ -36,10 +37,24 @@ public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> log
 
         logger.LogInformation("Created invoice {InvoiceNumber} ({InvoiceId}) total {Total} {Currency}",
             invoice.InvoiceNumber, invoice.Id, invoice.TotalAmount, invoice.Currency);
+        await TryEnqueueAsync(invoice.Id);
 
         return invoice.ToResponse();
     }
-
+    private async Task TryEnqueueAsync(Guid invoiceId)
+    {
+        try
+        {
+            await queue.EnqueueAsync(invoiceId);
+            logger.LogInformation("Invoice {InvoiceId} sent for processing", invoiceId);
+        }
+        catch (Exception ex)
+        {
+            // The invoice is already saved. Don't fail the request — it stays "Pending"
+            // and the user can retry with the reprocess endpoint.
+            logger.LogError(ex, "Could not queue invoice {InvoiceId}. It stays Pending.", invoiceId);
+        }
+    }
     public async Task<List<InvoiceSummaryResponse>> GetAllAsync(Guid userId, InvoiceStatus? status)
     {
         var query = db.Invoices.AsNoTracking().Where(i => i.CreatedByUserId == userId);
@@ -69,5 +84,23 @@ public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> log
             .Include(i => i.Lines)
             .FirstOrDefaultAsync(i => i.Id == id && i.CreatedByUserId == userId);
         return invoice?.ToResponse();
+    }
+    public async Task<ReprocessResult> ReprocessAsync(Guid id, Guid userId)
+    {
+        var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == id && i.CreatedByUserId == userId);
+        if (invoice is null)
+            return ReprocessResult.NotFound;
+
+        // Only invoices that are stuck (Pending) or Failed can be sent again
+        if (invoice.Status is not (InvoiceStatus.Pending or InvoiceStatus.Failed))
+            return ReprocessResult.NotAllowed;
+
+        invoice.Status = InvoiceStatus.Pending;
+        invoice.FailureReason = null;
+        await db.SaveChangesAsync();
+
+        await queue.EnqueueAsync(invoice.Id);
+        logger.LogInformation("Invoice {InvoiceId} re-queued for processing", invoice.Id);
+        return ReprocessResult.Queued;
     }
 }

@@ -44,4 +44,17 @@ public class InvoicesController(IInvoiceService invoiceService) : ControllerBase
         var invoice = await invoiceService.GetByIdAsync(id, User.GetUserId());
         return invoice is null ? NotFound() : Ok(invoice);
     }
+    // POST /api/invoices/{id}/reprocess
+    [HttpPost("{id:guid}/reprocess")]
+    public async Task<IActionResult> Reprocess(Guid id)
+    {
+        var result = await invoiceService.ReprocessAsync(id, User.GetUserId());
+
+        return result switch
+        {
+            ReprocessResult.NotFound => NotFound(),
+            ReprocessResult.NotAllowed => Conflict(new { message = "Only Pending or Failed invoices can be reprocessed." }),
+            _ => Accepted(new { message = "Invoice queued for processing." })
+        };
+    }
 }

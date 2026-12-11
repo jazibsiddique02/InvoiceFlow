@@ -4,6 +4,7 @@ using InvoiceFlow.Api.Options;
 using InvoiceFlow.Api.Services;
 using InvoiceFlow.Core.Entities;
 using InvoiceFlow.Infrastructure;
+using InvoiceFlow.Infrastructure.Messaging;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -30,7 +31,12 @@ builder.Services.AddInfrastructure(
     new StorageSettings(
         new Uri(builder.Configuration["Storage:BlobEndpoint"]!),
         builder.Configuration["Storage:ContainerName"]!),
-    credential); builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+     new ServiceBusSettings(                                        
+        builder.Configuration["ServiceBus:FullyQualifiedNamespace"]!,
+        builder.Configuration["ServiceBus:QueueName"]!),
+    credential);
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+
 // ---------- JWT ----------
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();

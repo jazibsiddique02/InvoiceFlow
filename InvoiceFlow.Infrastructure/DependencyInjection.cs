@@ -1,7 +1,9 @@
 ﻿using Azure.Core;
+using Azure.Messaging.ServiceBus;
 using Azure.Storage.Blobs;
 using InvoiceFlow.Core.Interfaces;
 using InvoiceFlow.Infrastructure.Data;
+using InvoiceFlow.Infrastructure.Messaging;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +19,7 @@ namespace InvoiceFlow.Infrastructure
     {
         public static IServiceCollection AddInfrastructure(this IServiceCollection services,string connectionString,
         StorageSettings storage,
+        ServiceBusSettings serviceBus,
         TokenCredential credential)
         {
             services.AddDbContext<InvoiceFlowDbContext>(options =>
@@ -27,6 +30,10 @@ namespace InvoiceFlow.Infrastructure
                     .GetBlobContainerClient(storage.ContainerName));
 
             services.AddSingleton<IFileStorage, BlobFileStorage>();
+            // Service Bus (one shared client + one sender for queue)
+            services.AddSingleton(_ => new ServiceBusClient(serviceBus.FullyQualifiedNamespace, credential));
+            services.AddSingleton(sp => sp.GetRequiredService<ServiceBusClient>().CreateSender(serviceBus.QueueName));
+            services.AddSingleton<IInvoiceProcessingQueue, ServiceBusInvoiceQueue>();
             return services;
         }
     }
