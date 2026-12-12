@@ -3,6 +3,7 @@ using Azure.Messaging.ServiceBus;
 using Azure.Storage.Blobs;
 using InvoiceFlow.Core.Interfaces;
 using InvoiceFlow.Infrastructure.Data;
+using InvoiceFlow.Infrastructure.Documents;
 using InvoiceFlow.Infrastructure.Messaging;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ namespace InvoiceFlow.Infrastructure
             services.AddSingleton(_ => new ServiceBusClient(serviceBus.FullyQualifiedNamespace, credential));
             services.AddSingleton(sp => sp.GetRequiredService<ServiceBusClient>().CreateSender(serviceBus.QueueName));
             services.AddSingleton<IInvoiceProcessingQueue, ServiceBusInvoiceQueue>();
+            services.AddSingleton<IInvoicePdfGenerator, QuestPdfInvoiceGenerator>();
             return services;
         }
     }

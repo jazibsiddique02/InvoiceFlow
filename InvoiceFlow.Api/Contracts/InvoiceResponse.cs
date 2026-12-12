@@ -17,6 +17,7 @@ public class InvoiceResponse
     public DateTime? ProcessedAt { get; set; }
     public string? QrCodeBase64 { get; set; }
     public bool HasXml { get; set; }
+    public bool HasPdf { get; set; }
     public List<InvoiceLineResponse> Lines { get; set; } = new();
 }
 

@@ -40,6 +40,7 @@ public static class InvoiceMappings
         ProcessedAt = invoice.ProcessedAt,
         QrCodeBase64 = invoice.QrCodeBase64,
         HasXml = invoice.XmlBlobName is not null,
+        HasPdf = invoice.PdfBlobName is not null,
         Lines = invoice.Lines.Select(l => new InvoiceLineResponse
         {
             Description = l.Description,

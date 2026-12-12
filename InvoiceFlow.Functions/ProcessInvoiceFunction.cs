@@ -14,6 +14,7 @@ namespace InvoiceFlow.Functions;
 public class ProcessInvoiceFunction(
     InvoiceFlowDbContext db,
     IFileStorage storage,
+    IInvoicePdfGenerator pdfGenerator,  
     SellerInfo seller,
     ILogger<ProcessInvoiceFunction> logger)
 {
@@ -64,6 +65,13 @@ public class ProcessInvoiceFunction(
             {
                 await storage.UploadAsync(xmlBlobName, xmlStream, "application/xml", ct);
             }
+            // 5b. Build and save the PDF
+            var pdfBytes = pdfGenerator.Generate(invoice, seller, qrCode);
+            var pdfBlobName = $"{invoice.Id}/generated/invoice.pdf";
+            using (var pdfStream = new MemoryStream(pdfBytes))
+            {
+                await storage.UploadAsync(pdfBlobName, pdfStream, "application/pdf", ct);
+            }
 
             // 6. Mark as processed
             invoice.XmlBlobName = xmlBlobName;
@@ -71,6 +79,7 @@ public class ProcessInvoiceFunction(
             invoice.Status = InvoiceStatus.Processed;
             invoice.ProcessedAt = DateTime.UtcNow;
             invoice.FailureReason = null;
+            invoice.PdfBlobName = pdfBlobName;
             await db.SaveChangesAsync(ct);
 
             logger.LogInformation("Invoice {InvoiceId} ({InvoiceNumber}) processed", invoice.Id, invoice.InvoiceNumber);

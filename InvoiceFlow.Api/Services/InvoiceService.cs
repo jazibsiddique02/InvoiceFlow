@@ -104,18 +104,26 @@ public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> log
         logger.LogInformation("Invoice {InvoiceId} re-queued for processing", invoice.Id);
         return ReprocessResult.Queued;
     }
-    public async Task<DownloadedFile?> GetXmlAsync(Guid id, Guid userId)
+    public Task<DownloadedFile?> GetXmlAsync(Guid id, Guid userId) =>
+    GetGeneratedFileAsync(id, userId, i => i.XmlBlobName, "application/xml", "xml");
+
+    public Task<DownloadedFile?> GetPdfAsync(Guid id, Guid userId) =>
+        GetGeneratedFileAsync(id, userId, i => i.PdfBlobName, "application/pdf", "pdf");
+
+    private async Task<DownloadedFile?> GetGeneratedFileAsync(
+        Guid id, Guid userId, Func<Invoice, string?> blobNameOf, string contentType, string extension)
     {
         var invoice = await db.Invoices
             .AsNoTracking()
             .FirstOrDefaultAsync(i => i.Id == id && i.CreatedByUserId == userId);
 
-        if (invoice?.XmlBlobName is null)
+        var blobName = invoice is null ? null : blobNameOf(invoice);
+        if (blobName is null)
             return null;
 
-        var stream = await storage.DownloadAsync(invoice.XmlBlobName);
+        var stream = await storage.DownloadAsync(blobName);
         return stream is null
             ? null
-            : new DownloadedFile(stream, "application/xml", $"{invoice.InvoiceNumber}.xml");
+            : new DownloadedFile(stream, contentType, $"{invoice!.InvoiceNumber}.{extension}");
     }
 }

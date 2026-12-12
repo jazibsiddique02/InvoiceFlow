@@ -64,4 +64,11 @@ public class InvoicesController(IInvoiceService invoiceService) : ControllerBase
         var file = await invoiceService.GetXmlAsync(id, User.GetUserId());
         return file is null ? NotFound() : File(file.Content, file.ContentType, file.FileName);
     }
+    // GET /api/invoices/{id}/pdf
+    [HttpGet("{id:guid}/pdf")]
+    public async Task<IActionResult> DownloadPdf(Guid id)
+    {
+        var file = await invoiceService.GetPdfAsync(id, User.GetUserId());
+        return file is null ? NotFound() : File(file.Content, file.ContentType, file.FileName);
+    }
 }

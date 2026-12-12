@@ -9,5 +9,6 @@ public interface IInvoiceService
     Task<InvoiceResponse?> GetByIdAsync(Guid id, Guid userId);
     Task<ReprocessResult> ReprocessAsync(Guid id, Guid userId);
     Task<DownloadedFile?> GetXmlAsync(Guid id, Guid userId);
+    Task<DownloadedFile?> GetPdfAsync(Guid id, Guid userId);
 }
 public enum ReprocessResult { NotFound, NotAllowed, Queued }
