@@ -57,4 +57,11 @@ public class InvoicesController(IInvoiceService invoiceService) : ControllerBase
             _ => Accepted(new { message = "Invoice queued for processing." })
         };
     }
+    // GET /api/invoices/{id}/xml
+    [HttpGet("{id:guid}/xml")]
+    public async Task<IActionResult> DownloadXml(Guid id)
+    {
+        var file = await invoiceService.GetXmlAsync(id, User.GetUserId());
+        return file is null ? NotFound() : File(file.Content, file.ContentType, file.FileName);
+    }
 }

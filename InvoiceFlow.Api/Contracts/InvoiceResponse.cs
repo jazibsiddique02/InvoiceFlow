@@ -15,6 +15,8 @@ public class InvoiceResponse
     public string? FailureReason { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ProcessedAt { get; set; }
+    public string? QrCodeBase64 { get; set; }
+    public bool HasXml { get; set; }
     public List<InvoiceLineResponse> Lines { get; set; } = new();
 }
 

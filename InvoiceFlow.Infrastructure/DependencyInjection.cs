@@ -7,11 +7,6 @@ using InvoiceFlow.Infrastructure.Messaging;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Identity.Client.Extensions.Msal;
-using System;
-using System.Collections.Generic;
-using System.Net;
-using System.Text;
 
 namespace InvoiceFlow.Infrastructure
 {

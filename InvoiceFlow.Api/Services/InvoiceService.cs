@@ -5,10 +5,11 @@ using InvoiceFlow.Core.Interfaces;
 using InvoiceFlow.Infrastructure.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Client.Extensions.Msal;
 
 namespace InvoiceFlow.Api.Services;
 
-public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> logger,IInvoiceProcessingQueue queue) : IInvoiceService
+public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> logger,IInvoiceProcessingQueue queue,IFileStorage storage) : IInvoiceService
 {
     public async Task<InvoiceResponse> CreateAsync(CreateInvoiceRequest request, Guid userId)
     {
@@ -102,5 +103,19 @@ public class InvoiceService(InvoiceFlowDbContext db, ILogger<InvoiceService> log
         await queue.EnqueueAsync(invoice.Id);
         logger.LogInformation("Invoice {InvoiceId} re-queued for processing", invoice.Id);
         return ReprocessResult.Queued;
+    }
+    public async Task<DownloadedFile?> GetXmlAsync(Guid id, Guid userId)
+    {
+        var invoice = await db.Invoices
+            .AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == id && i.CreatedByUserId == userId);
+
+        if (invoice?.XmlBlobName is null)
+            return null;
+
+        var stream = await storage.DownloadAsync(invoice.XmlBlobName);
+        return stream is null
+            ? null
+            : new DownloadedFile(stream, "application/xml", $"{invoice.InvoiceNumber}.xml");
     }
 }

@@ -1,4 +1,5 @@
 ﻿using InvoiceFlow.Api.Contracts;
+using InvoiceFlow.Api.Services;
 using InvoiceFlow.Core.Entities;
 
 public interface IInvoiceService
@@ -7,5 +8,6 @@ public interface IInvoiceService
     Task<List<InvoiceSummaryResponse>> GetAllAsync(Guid userId, InvoiceStatus? status);
     Task<InvoiceResponse?> GetByIdAsync(Guid id, Guid userId);
     Task<ReprocessResult> ReprocessAsync(Guid id, Guid userId);
+    Task<DownloadedFile?> GetXmlAsync(Guid id, Guid userId);
 }
 public enum ReprocessResult { NotFound, NotAllowed, Queued }
