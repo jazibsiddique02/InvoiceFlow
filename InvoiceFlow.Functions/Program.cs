@@ -2,14 +2,15 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using InvoiceFlow.Core.Documents;
+using InvoiceFlow.Infrastructure;
 using InvoiceFlow.Infrastructure.Messaging;
+using InvoiceFlow.Infrastructure.Realtime;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Azure.Functions.Worker.OpenTelemetry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using InvoiceFlow.Infrastructure;
 var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
@@ -35,6 +36,9 @@ builder.Services.AddInfrastructure(
     new ServiceBusSettings(
         builder.Configuration["ServiceBus:FullyQualifiedNamespace"]!,
         builder.Configuration["ServiceBus:QueueName"]!),
+     new SignalRSettings(                                  
+        new Uri(builder.Configuration["SignalR:Endpoint"]!),
+        builder.Configuration["SignalR:HubName"]!),
     credential);
 
 builder.Services.AddSingleton(new SellerInfo(

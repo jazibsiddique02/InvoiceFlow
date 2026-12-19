@@ -5,6 +5,7 @@ using InvoiceFlow.Api.Services;
 using InvoiceFlow.Core.Entities;
 using InvoiceFlow.Infrastructure;
 using InvoiceFlow.Infrastructure.Messaging;
+using InvoiceFlow.Infrastructure.Realtime;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -34,6 +35,9 @@ builder.Services.AddInfrastructure(
      new ServiceBusSettings(                                        
         builder.Configuration["ServiceBus:FullyQualifiedNamespace"]!,
         builder.Configuration["ServiceBus:QueueName"]!),
+      new SignalRSettings(                          
+        new Uri(builder.Configuration["SignalR:Endpoint"]!),
+        builder.Configuration["SignalR:HubName"]!),
     credential);
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 
@@ -88,8 +92,8 @@ app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();  
-app.UseAuthorization();    
-
+app.UseAuthorization();
+app.UseStaticFiles();   // serve files from the wwwroot folder
 app.MapControllers();
 
 app.Run();

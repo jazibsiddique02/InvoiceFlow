@@ -1,0 +1,181 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>InvoiceFlow – Live Status</title>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 760px;
+            margin: 40px auto;
+            padding: 0 16px;
+        }
+
+        input, button {
+            padding: 8px;
+            margin: 4px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        th, td {
+            border-bottom: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .Pending {
+            color: #b58900;
+        }
+
+        .Processing {
+            color: #268bd2;
+        }
+
+        .Processed {
+            color: #2e8b57;
+            font-weight: bold;
+        }
+
+        .Failed {
+            color: #dc322f;
+            font-weight: bold;
+        }
+
+        #log {
+            background: #f5f5f5;
+            padding: 8px;
+            font-size: 12px;
+            height: 140px;
+            overflow: auto;
+        }
+    </style>
+</head>
+<body>
+    <h2>InvoiceFlow – Live Status</h2>
+
+    <div id="loginBox">
+        <input id="email" placeholder="Email" />
+        <input id="password" type="password" placeholder="Password" />
+        <button onclick="login()">Log in &amp; connect</button>
+        <p id="loginMessage"></p>
+    </div>
+
+    <div id="app" hidden>
+        <button onclick="createTestInvoice()">Create test invoice</button>
+        <table>
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody id="rows"></tbody>
+        </table>
+        <h4>Live events</h4>
+        <div id="log"></div>
+    </div>
+
+    <script>
+  let token = "";
+
+  function writeLog(text) {
+    const line = document.createElement("div");
+    line.textContent = `${new Date().toLocaleTimeString()} – ${text}`;
+    document.getElementById("log").prepend(line);
+  }
+
+  // Call our API with the JWT token
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+    return response.json();
+  }
+
+  // Add a row, or update it if it already exists
+  function showInvoice(invoice) {
+    let row = document.getElementById(invoice.id);
+    if (!row) {
+      row = document.createElement("tr");
+      row.id = invoice.id;
+      document.getElementById("rows").prepend(row);
+    }
+    row.innerHTML = "";
+    for (const value of [invoice.invoiceNumber, invoice.customerName, `${invoice.totalAmount} ${invoice.currency}`]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+    const statusCell = document.createElement("td");
+    statusCell.className = "status";
+    row.appendChild(statusCell);
+    setStatus(invoice.id, invoice.status);
+  }
+
+  function setStatus(invoiceId, status) {
+    const cell = document.querySelector(`[id="${invoiceId}"] .status`);
+    if (cell) {
+      cell.textContent = status;
+      cell.className = `status ${status}`;
+    }
+  }
+
+  async function login() {
+    try {
+      const result = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: email.value, password: password.value })
+      });
+      token = result.token;
+      loginBox.hidden = true;
+      app.hidden = false;
+
+      const invoices = await api("/api/invoices");
+      invoices.reverse().forEach(showInvoice);
+
+      await connectToLiveUpdates();
+    } catch (error) {
+      loginMessage.textContent = "Login failed: " + error.message;
+    }
+  }
+
+  async function connectToLiveUpdates() {
+    // 1. Ask OUR API for a ticket
+    const ticket = await api("/api/realtime/negotiate", { method: "POST" });
+
+    // 2. Connect to Azure SignalR Service with that ticket
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl(ticket.url, { accessTokenFactory: () => ticket.accessToken })
+      .withAutomaticReconnect()
+      .build();
+
+    // 3. Listen for status changes
+    connection.on("invoiceStatusChanged", (invoiceId, invoiceNumber, status) => {
+      setStatus(invoiceId, status);
+      writeLog(`${invoiceNumber} → ${status}`);
+    });
+
+    await connection.start();
+    writeLog("Connected to live updates ✅");
+  }
+
+  async function createTestInvoice() {
+    const invoice = await api("/api/invoices", {
+      method: "POST",
+      body: JSON.stringify({
+        invoiceNumber: "INV-LIVE-" + Date.now().toString().slice(-6),
+        customerName: "Live Demo Customer",
+        issueDate: new Date().toISOString().slice(0, 10),
+        currency: "SAR",
+        lines: [{ description: "Demo item", quantity: 1, unitPrice: 100, vatRate: 0.15 }]
+      })
+    });
+    showInvoice(invoice);
+    writeLog(`${invoice.invoiceNumber} created → ${invoice.status}`);
+  }
+    </script>
+</body>
+</html>

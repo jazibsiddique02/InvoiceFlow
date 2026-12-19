@@ -5,6 +5,7 @@ using InvoiceFlow.Core.Interfaces;
 using InvoiceFlow.Infrastructure.Data;
 using InvoiceFlow.Infrastructure.Documents;
 using InvoiceFlow.Infrastructure.Messaging;
+using InvoiceFlow.Infrastructure.Realtime;
 using InvoiceFlow.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,7 @@ namespace InvoiceFlow.Infrastructure
         public static IServiceCollection AddInfrastructure(this IServiceCollection services,string connectionString,
         StorageSettings storage,
         ServiceBusSettings serviceBus,
+        SignalRSettings signalR,
         TokenCredential credential)
         {
             services.AddDbContext<InvoiceFlowDbContext>(options =>
@@ -31,6 +33,11 @@ namespace InvoiceFlow.Infrastructure
             services.AddSingleton(sp => sp.GetRequiredService<ServiceBusClient>().CreateSender(serviceBus.QueueName));
             services.AddSingleton<IInvoiceProcessingQueue, ServiceBusInvoiceQueue>();
             services.AddSingleton<IInvoicePdfGenerator, QuestPdfInvoiceGenerator>();
+            // SIgnal R
+            services.AddSingleton(_ => new SignalRRealtimeService(signalR, credential));
+            services.AddSingleton<IInvoiceNotifier>(sp => sp.GetRequiredService<SignalRRealtimeService>());
+            services.AddSingleton<IRealtimeNegotiator>(sp => sp.GetRequiredService<SignalRRealtimeService>());
+
             return services;
         }
     }

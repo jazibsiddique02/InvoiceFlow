@@ -16,6 +16,7 @@ public class ProcessInvoiceFunction(
     IFileStorage storage,
     IInvoicePdfGenerator pdfGenerator,  
     SellerInfo seller,
+    IInvoiceNotifier notifier,     
     ILogger<ProcessInvoiceFunction> logger)
 {
     [Function(nameof(ProcessInvoiceFunction))]
@@ -52,6 +53,7 @@ public class ProcessInvoiceFunction(
 
         invoice.Status = InvoiceStatus.Processing;
         await db.SaveChangesAsync(ct);
+        await NotifyAsync(invoice);                              
 
         try
         {
@@ -81,6 +83,7 @@ public class ProcessInvoiceFunction(
             invoice.FailureReason = null;
             invoice.PdfBlobName = pdfBlobName;
             await db.SaveChangesAsync(ct);
+            await NotifyAsync(invoice);                             
 
             logger.LogInformation("Invoice {InvoiceId} ({InvoiceNumber}) processed", invoice.Id, invoice.InvoiceNumber);
         }
@@ -92,6 +95,21 @@ public class ProcessInvoiceFunction(
             invoice.Status = InvoiceStatus.Failed;
             invoice.FailureReason = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message;
             await db.SaveChangesAsync(CancellationToken.None);
+            await NotifyAsync(invoice);
+
+        }
+    }
+    private async Task NotifyAsync(Invoice invoice)
+    {
+        try
+        {
+            await notifier.NotifyStatusChangedAsync(
+                invoice.CreatedByUserId, invoice.Id, invoice.InvoiceNumber, invoice.Status.ToString());
+        }
+        catch (Exception ex)
+        {
+            // A live update is "nice to have". Never fail the invoice because of it.
+            logger.LogWarning(ex, "Could not send live update for invoice {InvoiceId}", invoice.Id);
         }
     }
 }
