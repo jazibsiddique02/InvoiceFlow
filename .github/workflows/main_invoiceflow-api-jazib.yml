@@ -6,7 +6,7 @@ name: Build and deploy ASP.Net Core app to Azure Web App - invoiceflow-api-jazib
 on:
   push:
     branches:
-      - 'main'
+      - "main"
   workflow_dispatch:
 
 jobs:
@@ -21,11 +21,12 @@ jobs:
       - name: Set up .NET Core
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: "10.x"
 
       - name: Build with dotnet
         run: dotnet build --configuration Release
-              - name: Run unit tests
+
+      - name: Run unit tests
         run: dotnet test --configuration Release --no-build
 
       - name: dotnet publish
@@ -40,18 +41,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build
-    
+
     steps:
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
           name: .net-app
-      
+
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'invoiceflow-api-jazib'
-          slot-name: 'Production'
+          app-name: "invoiceflow-api-jazib"
+          slot-name: "Production"
           package: .
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_0CCFC368FDDF444C88D5C74C4D809731 }}
