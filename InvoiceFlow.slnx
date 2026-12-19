@@ -3,4 +3,5 @@
   <Project Path="InvoiceFlow.Core/InvoiceFlow.Core.csproj" />
   <Project Path="InvoiceFlow.Functions/InvoiceFlow.Functions.csproj" Id="5898daac-d779-43ed-9e28-a8982c516bf3" />
   <Project Path="InvoiceFlow.Infrastructure/InvoiceFlow.Infrastructure.csproj" />
+  <Project Path="InvoiceFlow.Tests/InvoiceFlow.Tests.csproj" Id="e7de7e21-5caf-4e0f-9c25-8556c01be58f" />
 </Solution>
