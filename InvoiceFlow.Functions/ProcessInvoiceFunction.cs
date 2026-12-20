@@ -83,9 +83,10 @@ public class ProcessInvoiceFunction(
             invoice.FailureReason = null;
             invoice.PdfBlobName = pdfBlobName;
             await db.SaveChangesAsync(ct);
-            await NotifyAsync(invoice);                             
+            await NotifyAsync(invoice);
 
-            logger.LogInformation("Invoice {InvoiceId} ({InvoiceNumber}) processed", invoice.Id, invoice.InvoiceNumber);
+            logger.LogInformation("Invoice {InvoiceId} ({InvoiceNumber}) processed (deployed by GitHub Actions)",
+                invoice.Id, invoice.InvoiceNumber);
         }
         catch (Exception ex)
         {
